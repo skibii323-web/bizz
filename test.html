@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Динамическая круговая диаграмма</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        h2 {
+            margin-top: 0;
+            color: #2d3748;
+            font-size: 22px;
+        }
+        .inputs-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            flex: 1;
+        }
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #718096;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            border-color: #3182ce;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 280px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Прогресс заполнения</h2>
+    
+    <div class="inputs-container">
+        <div class="input-group">
+            <label for="totalValue">Число 1 (Всего / 100%):</label>
+            <input type="number" id="totalValue" value="1000" min="1">
+        </div>
+        <div class="input-group">
+            <label for="currentValue">Число 2 (Заполнено):</label>
+            <input type="number" id="currentValue" value="500" min="0">
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="progressChart"></canvas>
+    </div>
+</div>
+
+<script>
+    // Получаем элементы интерфейса
+    const totalInput = document.getElementById('totalValue');
+    const currentInput = document.getElementById('currentValue');
+    const ctx = document.getElementById('progressChart').getContext('2d');
+
+    // Инициализируем стартовые значения
+    let total = parseFloat(totalInput.value) || 1000;
+    let current = parseFloat(currentInput.value) || 500;
+    let remaining = Math.max(0, total - current);
+
+    // Создаем круговую диаграмму (тип doughnut — пончик)
+    const progressChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Заполнено', 'Осталось'],
+            datasets: [{
+                data: [current, remaining],
+                backgroundColor: [
+                    '#319795', // Красивый бирюзовый цвет для заполненной части
+                    '#e2e8f0'  // Серый цвет для пустой части
+                ],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        font: { size: 14 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let value = context.raw;
+                            let percentage = ((value / total) * 100).toFixed(1);
+                            return ` ${context.label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
+            },
+            cutout: '70%' // Делает кольцо тоньше (как на твоем скриншоте)
+        }
+    });
+
+    // Функция обновления диаграммы при вводе чисел
+    function updateChart() {
+        total = parseFloat(totalInput.value) || 0;
+        current = parseFloat(currentInput.value) || 0;
+
+        // Если заполнено больше, чем максимум, ограничиваем максимум
+        if (current > total) {
+            remaining = 0;
+        } else {
+            remaining = total - current;
+        }
+
+        // Обновляем данные в диаграмме
+        progressChart.data.datasets[0].data = [current, remaining];
+        progressChart.update();
+    }
+
+    // Слушаем изменения в полях ввода
+    totalInput.addEventListener('input', updateChart);
+    currentInput.addEventListener('input', updateChart);
+</script>
+
+</body>
+</html>
